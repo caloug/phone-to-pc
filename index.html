@@ -149,6 +149,11 @@ p{margin:0 0 14px;color:var(--muted);font-size:16px;line-height:1.5;font-weight:
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+const ICE={config:{iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:openrelay.metered.ca:80'},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turns:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 const PFX='cahub-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',CHUNK=64*1024;
 const fmt=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 const fmtT=s=>!isFinite(s)||s<0?'':s<60?Math.ceil(s)+' s left':Math.floor(s/60)+' min '+Math.ceil(s%60)+' s left';
@@ -195,7 +200,7 @@ function startReceive(){
   show('recv');pill('wait','Starting...');
   let code=mkCode(),peer;
   const open=()=>{
-    peer=new Peer(PFX+code);
+    peer=new Peer(PFX+code,ICE);
     peer.on('open',()=>{
       $('tiles').innerHTML=[...code].map(c=>'<div class="tile">'+c+'</div>').join('');
       const url=location.origin+location.pathname+'#'+code;
@@ -239,8 +244,8 @@ function connect(){
   m.textContent='Connecting...';pill('wait','Connecting...');$('bConn').disabled=true;
   try{peerS&&peerS.destroy();}catch(e){}
   const fail=t=>{$('bConn').disabled=false;m.textContent=t;m.className='msg err';pill('bad','Not connected');};
-  const timer=setTimeout(()=>fail('No answer. Make sure the computer page is open and shows this code.'),12000);
-  peerS=new Peer();
+  const timer=setTimeout(()=>fail('The computer answered the code but the two devices could not link up. Try both on the same Wi-Fi, then try again.'),25000);
+  peerS=new Peer(undefined,ICE);
   peerS.on('error',e=>{clearTimeout(timer);fail(e.type==='peer-unavailable'?'No computer found with this code. Check the code on the computer screen.':'Could not connect ('+e.type+'). Check your internet and try again.');});
   peerS.on('open',()=>{
     conn=peerS.connect(PFX+code,{reliable:true,serialization:'binary'});
