@@ -248,7 +248,14 @@ function connect(){
   peerS=new Peer(undefined,ICE);
   peerS.on('error',e=>{clearTimeout(timer);fail(e.type==='peer-unavailable'?'No computer found with this code. Check the code on the computer screen.':'Could not connect ('+e.type+'). Check your internet and try again.');});
   peerS.on('open',()=>{
+    m.textContent='Step 1 of 3: reached the matchmaking server. Looking for the computer...';
     conn=peerS.connect(PFX+code,{reliable:true,serialization:'binary'});
+    const hook=setInterval(()=>{const pc=conn.peerConnection;if(!pc)return;clearInterval(hook);
+      m.textContent='Step 2 of 3: computer found. Linking the two devices...';
+      pc.addEventListener('iceconnectionstatechange',()=>{
+        const st=pc.iceConnectionState;m.textContent='Step 3 of 3: link status "'+st+'"';
+        if(st==='failed'){clearTimeout(timer);fail('Link failed (ice: failed). The network blocks a direct link and the relay did not help. Try both devices on the same Wi-Fi.');}
+      });},100);
     conn.on('open',()=>{clearTimeout(timer);$('bConn').disabled=false;$('connect').classList.add('hidden');$('ready').classList.remove('hidden');$('bAgain').classList.add('hidden');pill('on','Connected');navigator.vibrate&&navigator.vibrate(30);});
     conn.on('close',()=>{pill('bad','Disconnected');$('bAgain').classList.remove('hidden');});
   });
