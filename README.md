@@ -1,5 +1,7 @@
 # Phone → PC
 
+**Open the site: https://caloug.github.io/phone-to-pc/**
+
 One static page (`index.html`) that sends files from your phone to your computer, directly between the two devices (WebRTC via PeerJS).
 No files are stored anywhere. Works on GitHub Pages.
 
